@@ -3,7 +3,7 @@
 > 本文由本 fork 维护者添加，只描述 **zerowlzf/deepseek-harness** 这个 fork 的同步与构建注意事项。
 > 它不是上游文档、不描述上游代码，也不改动任何上游文件。
 >
-> 记录时间：2026-10-17　核对基线：上游 dsh **0.2.1-rc.2**（上一版为 0.2.1-rc.1）
+> 记录时间：2026-11-06　核对基线：上游 dsh **0.2.2-rc.1**（上一版为 0.2.1-rc.2）
 
 ## 1. fork 现状
 
@@ -11,13 +11,13 @@
 |---|---|
 | 远端（本 fork） | `https://github.com/zerowlzf/deepseek-harness` |
 | 上游 | `deepseek-ai/deepseek-harness` |
-| `master` | 上游基线 + fork 自有提交，当前基线 **dsh 0.2.1-rc.2**（此前为 0.2.1-rc.1 → 0.2.1-alpha.5 → 0.2.0-rc.2 → 0.2.0-rc.1 → 0.1.7-alpha.2） |
+| `master` | 上游基线 + fork 自有提交，当前基线 **dsh 0.2.2-rc.1**（此前为 0.2.1-rc.2 → 0.2.1-rc.1 → 0.2.1-alpha.5 → 0.2.0-rc.2 → 0.2.0-rc.1 → 0.1.7-alpha.2） |
 
-fork 自有提交（截至 2026-10-17 共 50 个：rc.2 轻量轮随新基线重放 43 个；rc.2 同步轮新增 3 个 —— WebRuntime 活引用适配、计费版本跟随、本记录更新；复核轮再新增 4 个 —— tool-cordis 再解析收紧、v1→v2 保留链测试、本记录勘误、配对重录与遗漏门禁补查）主要包含：
+fork 自有提交（截至 2026-11-06 共 56 个：0.2.2-rc.1 大跳重放 51 个，其中「归位 descriptor v2」那条随后被退役提交撤销；本轮新增 5 个 —— 投影类型与标准 props 适配、tool-cordis 批量接口适配、descriptor 补丁退役、生成物重跑、session-format README 订正）主要包含：
 
-- 计费插件 `packages/client/ui-billing`（账户余额 + 会话费用，Web UI 四个落点：Plugins 页行配置、composer 胶囊、`turnEndInfo` 每轮读数、`turnTail` 兜底读数（没有操作行的轮次））的完整移植史：0.1.7-alpha.2 适配 → 迁到 Plugins 页行配置 → 两轮自审修正 → 跟随各发布基线（最新 0.2.1-rc.2；上游没有该路径，是本地自有包）
+- 计费插件 `packages/client/ui-billing`（账户余额 + 会话费用，Web UI 四个落点：Plugins 页行配置、composer 胶囊、`turnEndInfo` 每轮读数、`turnTail` 兜底读数（没有操作行的轮次））的完整移植史：0.1.7-alpha.2 适配 → 迁到 Plugins 页行配置 → 两轮自审修正 → 跟随各发布基线（最新 0.2.2-rc.1；上游没有该路径，是本地自有包）
 - `ui-chat` 的 `conversation.chat.turnEndInfo` 插槽（计费读数落在已完成 Turn 操作行里的落点：随包 usage 触发器之后、时钟之前）
-- `session-format` 历史会话兼容补丁（permission/preset 的 origin 成员、subagent/descriptor 版本 2）
+- `session-format` 历史会话兼容补丁（只剩 permission/preset 的 `origin` 成员；`subagent/descriptor` 版本 2 的归一已在 0.2.2-rc.1 退役 —— 上游把 1/2/3 三个版本都列为已发布、v2 原样迁移，抬版反而会放过从未写出的形状）
 - Windows 子进程窗口隐藏（`windowsHide`：上游自带 `subprocess-local` 等大部分 spawn 点的覆盖且仍在自修，本地补丁只剩它未覆盖的 5 个文件共 7 处 —— `bundle/web-app`、`sdk/client`、`ptc-runtime-python` ×2、`ssh` ×2、`sandbox-local`）
 - `tool-cordis` 输入被字符串化时的重解析防御
 
@@ -62,6 +62,8 @@ pnpm install                                       # 只有依赖真的变了才
 0.2.1-alpha.5 → 0.2.1-rc.1（本地 39 个提交、上游 4 个提交且全为发布登记：355 个 package.json 各 ±1 行版本号，无代码变更、无变更日志）：rebase 零冲突；lockfile 零变化（翻新全在 workspace 内部版本，不触及依赖图）；计费插件是本地自有包（上游没有该路径），版本跟随单独提交。轻量轮的取舍：生成器 spot check + typecheck + 单包样张 + 直接重建（跳过全量清理与全量 test:gui），依据是「距上次全量清理仅数小时且 src 零字节变化」。
 
 0.2.1-rc.1 → 0.2.1-rc.2（本地 43 个提交、上游 9 个提交，以发布登记与 Web 侧特性为主：约 230 个 package.json ±1 行版本号、DeepSeek Search/Fetch API、标注 1017 徽标）：rebase 零冲突；lockfile 零变化；上游把 WebRuntime 的 provider 选择改为必填的 Volatile 活引用（每次操作经 `.get()` 读当前值），本地宿主样张按文件内既有的 `live()` 模式适配——本轮唯一的类型断点（TS2554），适配后 typecheck 5/5；计费插件版本跟随单独提交。取舍沿用 rc.1 轻量轮，但清理与重建走用户要求的全量路径（见 §7）。
+
+0.2.1-rc.2 → 0.2.2-rc.1（本地 51 个提交、上游 2642 个提交、8278 个文件 +398390/−717805）：这是迄今最大的一次跳跃，但 rebase 只有 3 处冲突，且全在生成物上——`docs/event-producer-consumer.{md,zh.md}`（事件图）、`packages/client/README.i18n.yaml` 与 `ui-chat/README.i18n.yaml`（配对记录）、`packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（client 槽目录）。按「生成物先取上游、最后统一重跑」处置：`gen-doc-graphs` 重写 7 张图、`gen-client-catalog` 重写槽目录、`verify-translation-pairing --write` 重录两对记录，之后全部 `--check` 零漂移。`pnpm install` 1 分 10 秒（+51/−6，vendor cordis 4.0.5 → 4.1.0），未触发坑一。真正的判定点是**补丁族退役**：上游把 `subagent/descriptor` 的 1/2/3 都列为已发布、v2 原样迁移且 `agentReasoningEffort` 仍专属 v3，本地「v2 抬到 v3」的归一既空转又会放过从未写出的形状，正中上游新增的三条用例，故整族删除（见 §7）。
 
 ## 3. 构建前必做：清掉旧基线产物
 
@@ -108,7 +110,7 @@ CODEBUDDY_SAFE_DELETE_ENABLED=0 npm run build
 - `wmic.exe` 在受管环境被程序黑名单硬拦截（构建过程中会出现，本次未影响构建结果）。
 - 构建产物检查点：`apps/web/dist`（前端静态资源）、`apps/desktop/lib/main.js`、各包 `lib/`。
 - 定向测试：`npx vitest run <目录或文件>`。本次变更区域实测：`session-format` 634 个用例全通过、`ui-billing` 173 个用例全通过。
-- 上游 `python/sdk/uv.lock` 里有一行 `size =` 的值是纯十六进制数字串，与上游一个**已发布提交**的前缀同形（该提交自 dsh-v0.2.1-alpha.3 起在发布历史里）：全历史克隆下 `verify-repository-references` 会把它误报成提交哈希引用。上游 CI 用浅克隆（脚本注释本身也说明「浅历史对象无法匹配」），所以上游不受影响。既不该改这个上游锁文件，也不该改上游脚本 —— 本机 `test:docs` 因此固定红这一项，见到即忽略；上游改掉这个 pin 后误报会自行消失。
+- **已消解（0.2.2-rc.1）**：上游 `python/sdk/uv.lock` 里那行纯十六进制 `size =` 已换掉，`verify-repository-references` 在本机全历史克隆下也转绿（2026-11-06 实测 exit 0）。此前它会被误报成提交哈希引用，原因见本文历史记录：该值与一个已发布提交的前缀同形，而上游 CI 用浅克隆。
 - oxlint 1.81（随上游基线升级）对上游文件 `packages/experimental/client-ui-cot-translation/src/index.ts` 的 `oxlint-disable` 注释报 unused-disable 警告：只警告、不阻断（`lint:contracts-ready` 退出码 0）。这是上游自身的漂移，不要为它新增 fork 补丁。
 - Windows 无符号链接权限时，上游新加的「拒绝最终符号链接」样张（`packages/client/ui-deliverables/tests/present-open.host.spec.ts`）会以 EPERM 失败：本机环境限制，与 fork 无关，勿改上游测试。
 - `test:gui` 里的 `document-preview-license-bundle.client.spec.ts` 检查的是**已构建**的 `lib/` 打包内容：跨基线后必须先全量构建再跑它，否则拿旧产物会误报（0.2.1-alpha.5 轮实测：旧产物缺新的 frontmatter-fields 分块）。
@@ -116,6 +118,7 @@ CODEBUDDY_SAFE_DELETE_ENABLED=0 npm run build
 - `rescope-vendor:check` 首次运行报 19 个文件残留，逐项核对**全部是上游自身的内容**：18 个文件与 `dsh-v0.2.1-alpha.5` 逐字节一致；剩下 `packages/bundle/web-app/cordis.patch.yml` 虽被 fork 修改过，命中的却是上游注释里一个反引号包裹的旧包名，fork 的新增行不含任何待改写记号。不要动上游文件，也不要改 rescope 脚本或映射表。
 - `hygiene` 是全仓库巡检：首次运行（0.2.1-alpha.5 轮）即翻出 8 处测试夹具里的 `as unknown`（fork 自有、在基线之外，已按 no-unknown-casts 规则修复）。以后每轮同步至少跑一次 `pnpm run hygiene`，尽早发现 fork 自身的门禁欠账，别等 CI。
 - 备份分支的指针要对准「真正的旧 tip」：0.2.1-alpha.5 轮的备份建在 reset 之前，但当时本地 `master` 停在更早的 rc.1 轮 tip（18 个提交），真正的全量 pre-rebase 链条（rc.2 + 34 个提交）在 fork 远端上。体检时已把备份分支改名为如实的内容名，并新建一个分支钉住全量链条 —— 否则强推之后远端引用移走，pre-rebase 状态只剩 reflog，90 天后随 GC 消失。
+- **node 版本（0.2.2-rc.1 起）**：根 `engines.node` 由 `^22.19.0 || >=24.0.0` 抬到 `>=24.9.0`，node 22 不再受支持。本机 WorkBuddy 自带的 node 是 22.22.2（`~/.workbuddy/binaries/node/...`），直接跑门禁只会得到一条 `Unsupported engine` 警告、行为上暂时可用；但 `>=24` 已是上游声明面，构建/门禁请显式把 node 24（本机 `E:\nodejs`，v24.15.0）放到 PATH 前面，否则 `engines` 与实际运行环境会长期不一致。启动器的 `FALLBACK_ENGINES` 已随动到 `>=24.9.0`。
 
 ## 7. 验证记录
 
@@ -215,3 +218,22 @@ CODEBUDDY_SAFE_DELETE_ENABLED=0 npm run build
 - 复核：`verify-translation-pairing` 范围 ×2 与全量 1017 对全绿；`verify-md-links` 2012、`verify-md-wrap` 2052、summaries 396、model-experience 343、limitations 343、`doc-standard.spec` 22/22、`pnpm run publint` 全仓 EXIT=0、`npm pack --dry-run` 确认 docs 三文件在清单内；`test:docs` 20/21（唯一失败仍为已知 uv.lock 误报）。
 - 未修（判断 / 设计使然）：standalone 快照内 `../../../llm|settings|web/...` 跨包链接指出仓根（旧 README 同类问题浅一级；快照字节一致规则不允许本地改写）；启动器 README 与 `docs/maintenance.md` 的分工（保留「以本文件为准」的优先级声明）；`docs/README.md` 的 `kind` 仍为 `package-reference`（门禁只扫 `packages/*/*/README.md`，嵌套 docs 不在范围）。
 - 提交：standalone `d7c3f75`（`--from-dsh` 后 `--check` 零漂移）；启动器本轮无改动。
+
+### 基线 0.2.2-rc.1（2026-11-06：大跳、补丁族 5 → 4、node 24）
+
+- 触发与规模：上游 `dsh-v0.2.2-rc.1`（`66491b05e3`），距 0.2.1-rc.2 有 2642 个提交、8278 个文件（+398390/−717805），是迄今最大的一次跳跃。
+- 升级路径：备份 `backup/master-pre-0.2.2-rc.1-20261106` → `git rebase --onto dsh-v0.2.2-rc.1 dsh-v0.2.1-rc.2 master`，51 个本地提交重放，只有 3 处生成物冲突（事件图双语、两对配对记录、client 槽目录），全按「先取上游、最后重跑」处置。
+- 依赖：`pnpm install` 1 分 10 秒，`Packages: +51 −6`（vendor cordis 4.0.5 → 4.1.0，cosmokit / schemastery / loader 等随发布），未触发坑一。
+- 类型断点 2 处：`ModelSelectionProjection` 改由 `@deepseek-ai/dsh-agent/types` 导出（形状不变）；`GlobalStandardProps` 新增必填 `useContextMenu`（两个夹具补 `never` 桩）。`typecheck` 5/5（125.40 s）。
+- 补丁族 5 → 4：`subagent/descriptor` 的 v2→v3 归一退役（上游把 1/2/3 都列为已发布、v2 原样迁移，且 `agentReasoningEffort` 仍专属 v3；抬版会放过从未写出的形状，且与上游新增三条 v2 用例正面冲突）。`migration.ts` 与其单测现与 tag 逐字节一致，README 中英两侧的对应句一并删除，配对重录。仍在场：计费插件、`turnEndInfo` 插槽、`permission/preset` 的 origin、windowsHide（5 文件 7 处）、tool-cordis 再解析。
+- 定向测试：`ui-billing` + `tool-cordis` 10 文件 / 195 项全过；`ui-chat` / 三代 `session-format` / `bundle/web-app` / `sdk/client` 87 文件 / 1946 项（首跑 4 项失败全在 descriptor v2，退役后 session-format 三包 791 项复跑全绿）。
+- 全量 `test:gui`：735 文件 / 12703 项，12696 通过、5 失败、2 跳过。5 项全部是负载超时，逐项单跑均通过：`binary-rpc.host`（5 s）、`ui-renderer/reconnect`（60 s，单跑 40.4 s）、`document-preview-license-bundle`（`npm pack` + tar）、`ui-theme/hover-styles` 与 `menu-surfaces`（5 s 扫全 client 包）。其中 `hover-styles` 首跑是**真失败**——计费两个胶囊的 `:hover` 与展开态写在同一规则里、未加 `@media (hover: hover)`，拆开后 `ui-theme` 174 项全绿（见提交「hover 只对可悬停的主输入生效」）。
+- 生成物：client / config / cordis / cordis-inspect / tool / session-format / dependency / persistence / tsconfig-paths 全部零漂移；`gen-doc-graphs` 7 张（8 GB 堆）；配对 1167 对。
+- 文档门禁：`verify-md-wrap` 2397、summaries 426、model-experience 373、limitations 373、`verify-package-dependencies` 96、`verify-client-ui-i18n` 1271；`verify-repository-references` **转绿**（uv.lock 误报已被上游改掉）；`verify-client-domain-graph` 55 处告警、退出 0，自有包只命中一处 ui-chat 的 `contract/ → chat/flow-motion`（上游同处）。
+- `lint`：0 error、1 warning（上游 `client-ui-cot-translation` 的 unused-disable，与上一轮同一处）。
+- 清理与重建：`pnpm run clean`（428 条路径）→ 手工删 `apps/web/dist`（156 文件）→ `npm run build`：10/10 门禁、638.81 s、368 个客户端产物；构建记录 `DSH_CLIENT_VERSION=0.2.2-rc.1`。
+- 产物：`apps/web/dist` 160 文件；`ui-billing/lib/client.js` 与 `ui-chat/lib/client.js` 各 2 处 `turnEndInfo`；`apps/desktop/lib/main.js` 838520 字节（0.2.1-rc.2 为 516716，桌面端本轮实质增长）。
+- 运行时探针（`dsh web --no-open`，node 24.15.0）：URL 行 `dsh web: http://127.0.0.1:3080/?token=…`（token 43 字符）；无令牌 `/` 401、令牌 URL 303 + `Set-Cookie: dsh-auth-…=v1.…`、携 cookie 200、401 文案为上游原文。服务的 HTML 启动清单含 `ui-billing` 行；按其 url 取 combo 包：`ui-billing` 200 / 142653 字节 / `turnEndInfo` 2 处，`ui-chat` 200 / 689332 字节 / 2 处。
+- 周边仓：独立计费仓 `sync.mjs --from-dsh` → `--check` 零漂移，提交 `b68f667`、tag `v0.2.2-rc.1`（CSS 修复后再同步一次）；启动器契约复核（六个承载文件只有 `cordis.patch.yml` 有改动，默认 host/port/printUrl 原样；`engines.node` 抬到 `>=24.9.0`，`FALLBACK_ENGINES` 随动）、`npm test` 全绿。
+- 环境记事（本机，非仓库问题）：`document-preview-license-bundle` 需要 `pnpm exec`（提供 `npm_execpath`，`npm pack` 才不超时）且 PATH 里要有系统 `tar.exe`——Git Bash 的 GNU tar 会把 `C:\…` 当成远程主机（`tar: Cannot connect to C: resolve failed`）；把它换成 `C:\Windows\System32\tar.exe` 后 2.7 s 通过。
+- 未跑（沿用既往取舍）：`test:docs` 全量、`test:snapshot`（Windows 不可用）、`DSH_SNAPSHOT=replay test:web`（缺 Playwright 浏览器）。
