@@ -58,13 +58,21 @@ async function fixture() {
   const harness = await mountAgentLoopTestHarness(ctx)
   const agent = await harness.create(SessionId('tool-cordis-input'))
   await ctx.plugin(toolCordis)
-  const call = (method: string, input: unknown) => ctx.tools.execute({
-    name: 'cordis_inspect_query',
-    arguments: { platform: 'host', provider: 'probe', method, input },
-    callId: ToolCallId('inspect-query'),
-    signal: new AbortController().signal,
-    agent,
-  })
+  const call = async (method: string, input: unknown) => {
+    const batch = await ctx.tools.execute({
+      calls: [{
+        type: 'tool-call',
+        id: ToolCallId('inspect-query'),
+        name: 'cordis_inspect_query',
+        arguments: JSON.stringify({ platform: 'host', provider: 'probe', method, input }),
+      }],
+      signal: new AbortController().signal,
+      agent,
+    })
+    const settled = batch.results[0]
+    if (settled === undefined) throw new Error('the batch returned no result')
+    return settled.result
+  }
   return { seen, call }
 }
 
